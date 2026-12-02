@@ -254,6 +254,13 @@ class ExecutionList(TopologicalSort):
                 if from_socket is not None and self.output_link_callback is not None:
                     self.output_link_callback(value.outputs[from_socket])
 
+    def retain_inputs(self, node_id, source_ids):
+        inputs = self.execution_cache.get(node_id, {})
+        for source_id in inputs.keys() - source_ids:
+            del inputs[source_id]
+            listeners = self.execution_cache_listeners.get(source_id, set())
+            listeners.difference_update({link for link in listeners if link[0] == node_id})
+
     def add_strong_link(self, from_node_id, from_socket, to_node_id):
         super().add_strong_link(from_node_id, from_socket, to_node_id)
         self.cache_link(from_node_id, to_node_id, from_socket)

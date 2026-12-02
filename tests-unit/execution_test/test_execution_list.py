@@ -104,3 +104,20 @@ def test_multiple_external_blocks_can_be_released():
     assert graph.get_external_block_result("end") is None
     assert graph.externalBlocks == 0
     assert graph.blockCount["end"] == 2
+
+
+def test_retaining_expansion_outputs_drops_only_consumed_inputs_and_listeners():
+    graph = execution_list()
+    graph.output_link_callback = None
+    original, child = object(), object()
+    graph.execution_cache["end"] = {"start": original, "second": child}
+    graph.execution_cache["first"] = {"start": original}
+    graph.execution_cache_listeners["second"] = {("end", 0)}
+
+    graph.retain_inputs("end", {"second"})
+    graph.cache_update("start", object())
+
+    assert graph.execution_cache["end"] == {"second": child}
+    assert "start" in graph.execution_cache["first"]
+    assert graph.execution_cache_listeners["start"] == {("first", 0)}
+    assert graph.execution_cache_listeners["second"] == {("end", 0)}

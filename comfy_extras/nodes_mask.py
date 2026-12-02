@@ -100,8 +100,15 @@ class ImageCompositeMasked(IO.ComfyNode):
     def execute(cls, destination, source, x, y, resize_source, mask = None) -> IO.NodeOutput:
         destination, source = node_helpers.image_alpha_fix(destination, source)
         destination = destination.clone().movedim(-1, 1)
-        output = composite(destination, source.movedim(-1, 1), x, y, mask, 1, resize_source).movedim(1, -1)
-        return IO.NodeOutput(output)
+        source = source.movedim(-1, 1)
+        # A still overlay on a video must not repeat its pixels, mask and blend
+        # temporaries across the entire clip (481 frames at 768p is 5.5 GiB each).
+        if source.shape[0] == 1 and (mask is None or mask.shape[0] == 1):
+            for start in range(0, destination.shape[0], 8):
+                composite(destination[start:start + 8], source, x, y, mask, 1, resize_source)
+        else:
+            composite(destination, source, x, y, mask, 1, resize_source)
+        return IO.NodeOutput(destination.movedim(1, -1))
 
     composite = execute  # TODO: remove
 

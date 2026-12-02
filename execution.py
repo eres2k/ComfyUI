@@ -608,6 +608,9 @@ async def execute(server: "ExecutionServer", dynprompt, caches, current_item, ex
                 execution_list.cache_link(node_id, unique_id)
             for link in new_output_links:
                 execution_list.add_strong_link(link[0], link[1], unique_id)
+            # Re-entry resolves the returned outputs without calling the node again.
+            # Its original inputs must not pin every earlier recursive iteration.
+            execution_list.retain_inputs(unique_id, set(new_output_ids) | {link[0] for link in new_output_links})
             pending_subgraph_results[unique_id] = cached_outputs
             return (ExecutionResult.PENDING, None, None)
 
